@@ -11,6 +11,11 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+
+package {
+    default_visibility: ["//visibility:private"],
+}
+
 sdv_comms_for_ivi = "sdv-comms-for-ivi"
 
 sh_binary_host {
@@ -40,10 +45,10 @@ genrule {
         ":sdv_privileged_gatewaynetworking_vintf_fragments",
     ],
     device_common_srcs: [
-        ":com.google.sdv.comms_samples",
-        ":com.google.sdv.comms",
-        ":com.google.sdv.comms.init_open_dice",
-        ":com.sdv.google.gateway.client",
+        ":com.android.sdv.comms_samples",
+        ":com.android.sdv.comms",
+        ":com.android.sdv.comms.init_open_dice",
+        ":com.android.sdv.gateway.client",
     ],
     device_first_srcs: [
         ":vvmconfig.example",
@@ -52,7 +57,7 @@ genrule {
         ":dice_handover_instance2_vendor",
         ":dice_handover_instance3_vendor",
         ":sdv_dt_agent_acl_textproto",
-        ":com.google.sdv.comms.init_open_dice.rc",
+        ":com.android.sdv.comms.init_open_dice.rc",
         ":sdv_car_monitor_test_app_acl_policy_vendor",
         ":sunroof_server_acl_policy",
         ":native_test_app_acl_policy",
