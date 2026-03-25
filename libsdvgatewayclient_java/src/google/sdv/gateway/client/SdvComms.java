@@ -16,11 +16,6 @@
 
 package google.sdv.gateway.client;
 
-import android.os.RemoteException;
-
-import io.grpc.ManagedChannel;
-
-import java.io.IOException;
 import java.util.List;
 
 /**
@@ -37,8 +32,7 @@ interface SdvComms {
             throws SdvGatewayRuntimeException;
 
     AutoCloseable addListenerForServiceUnitChangeByType(
-            UnitType unitType, ServiceUnitChangeListener listener)
-            throws SdvGatewayRuntimeException;
+      UnitType unitType, ServiceUnitChangeListener listener) throws SdvGatewayRuntimeException;
 
     interface Subscription {
         public PublisherUnitMetadata getMetadata();
@@ -58,11 +52,4 @@ interface SdvComms {
         public void onSubscriptionNotification(
                 Subscription subscription, SubscriptionNotificationType notificationType);
     }
-
-    ServiceUnitDefinition[] listServiceUnitsByType(UnitType unitType)
-            throws SdvGatewayRuntimeException;
-
-    ManagedChannel connectToRpcServerByName(
-            String sdvVmName, String packageName, String serviceBundleName, String serviceUnitName)
-            throws SdvGatewayRuntimeException, IOException, RemoteException;
 }

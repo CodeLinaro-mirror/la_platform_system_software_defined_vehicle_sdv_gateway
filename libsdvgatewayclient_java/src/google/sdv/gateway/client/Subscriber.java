@@ -21,7 +21,6 @@ import android.util.Log;
 import com.google.protobuf.InvalidProtocolBufferException;
 import com.google.protobuf.MessageLite;
 
-import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -127,7 +126,7 @@ public final class Subscriber<T extends MessageLite> {
             SubscriberDescriptor<T> descriptor,
             SubscriberOptions options) {
         final Subscriber<T> subscriber = new Subscriber<>(sdvComms, descriptor, options);
-        UnitType unitType = descriptor.getMessageUnitType();
+        UnitType unitType = createUnitTypeFromMessage(descriptor.getMessageClass());
         subscriber.mServiceUnitListenerHandle = sdvComms.addListenerForServiceUnitChangeByType(
                 unitType, subscriber.new SubscriberServiceUnitChangeListener());
         return subscriber;
@@ -235,13 +234,7 @@ public final class Subscriber<T extends MessageLite> {
 
     private void parseAndAddMessage(byte[] rawMessage, List<T> messages) {
         try {
-            // Parses a protobuf message from a delimited and potentially zero-padded byte array.
-            ByteArrayInputStream inputStream = new ByteArrayInputStream(rawMessage);
-            T parsedMessage = mDescriptor.getParser().parseDelimitedFrom(inputStream);
-
-            if (parsedMessage != null) {
-                messages.add(parsedMessage);
-            }
+            messages.add(mDescriptor.getParser().parseFrom(rawMessage));
         } catch (InvalidProtocolBufferException e) {
             Log.e(TAG, "Failed to parse message", e);
         }
@@ -283,6 +276,20 @@ public final class Subscriber<T extends MessageLite> {
         if (mDisposed) {
             throw new IllegalStateException("Subscriber is disposed");
         }
+    }
+
+    /**
+     * Creates a {@link UnitType} from a given protobuf {@link MessageLite}.
+     *
+     * <p>The package name of the {@code messageClass} is used as the {@code sdvPackageName}.
+     *
+     * <p>The simple name of the {@code messageClass} is used as the {@code typeName}.
+     */
+    static <T extends MessageLite> UnitType createUnitTypeFromMessage(Class<T> messageClass) {
+        return new UnitType(
+                messageClass.getPackage().getName(),
+                /* serviceBundleName= */ "", // this field is deprecated/unused
+                messageClass.getSimpleName());
     }
 
     private void addSubscription(ServiceUnitIdentifier id, SdvComms.Subscription subscription) {

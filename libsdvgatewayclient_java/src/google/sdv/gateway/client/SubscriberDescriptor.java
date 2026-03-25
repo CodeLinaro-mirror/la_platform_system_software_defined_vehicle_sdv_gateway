@@ -22,14 +22,12 @@ import com.google.protobuf.Parser;
 /** Descriptor for a {@link Subscriber}. */
 public final class SubscriberDescriptor<T extends MessageLite> {
     private final String topicName;
-    private final String messageName;
-    private final UnitType messageUnitType;
+    private final Class<T> messageClass;
     private final Parser<T> parser;
 
-    private SubscriberDescriptor(Builder<T> builder, UnitType messageUnitType) {
+    private SubscriberDescriptor(Builder<T> builder) {
         this.topicName = builder.topicName;
-        this.messageName = builder.messageName;
-        this.messageUnitType = messageUnitType;
+        this.messageClass = builder.messageClass;
         this.parser = builder.parser;
     }
 
@@ -37,47 +35,18 @@ public final class SubscriberDescriptor<T extends MessageLite> {
         return topicName;
     }
 
-    public String getMessageName() {
-        return messageName;
-    }
-
-    UnitType getMessageUnitType() {
-        return messageUnitType;
+    public Class<T> getMessageClass() {
+        return messageClass;
     }
 
     public Parser<T> getParser() {
         return parser;
     }
 
-    /**
-     * Creates a {@link UnitType} from the fully-qualified protobuf message name.
-     *
-     * <p>The package name is extracted from the message name and used as the
-     * {@code sdvPackageName}.
-     *
-     * <p>The simple name is extracted from the message name and used as the {@code typeName}.
-     */
-    private static UnitType createUnitTypeFromMessage(String messageName) {
-        if (messageName == null || messageName.isEmpty()) {
-            throw new IllegalArgumentException("messageName cannot be null or empty");
-        }
-        int lastDotIndex = messageName.lastIndexOf('.');
-        if (lastDotIndex <= 0 || lastDotIndex == messageName.length() - 1) {
-            throw new IllegalArgumentException(
-                "messageName must be a fully-qualified protobuf message name");
-        }
-        String packageName = messageName.substring(0, lastDotIndex);
-        String typeName = messageName.substring(lastDotIndex + 1);
-        return new UnitType(
-                packageName,
-                /* serviceBundleName= */ "", // this field is deprecated/unused
-                typeName);
-    }
-
     /** Builder for {@link SubscriberDescriptor} instances. */
     public static final class Builder<T extends MessageLite> {
         private String topicName;
-        private String messageName;
+        private Class<T> messageClass;
         private Parser<T> parser;
 
         public Builder() {
@@ -96,24 +65,14 @@ public final class SubscriberDescriptor<T extends MessageLite> {
         }
 
         /**
-         * Sets the expected Protobuf message name.
+         * Sets the expected Protobuf message class and its parser.
          *
-         * @param messageName The fully-qualified protobuf message name
-         * (e.g. "com.example.MyMessage").
-         * @return The same Builder instance.
-         */
-        public Builder<T> setMessageName(String messageName) {
-            this.messageName = messageName;
-            return this;
-        }
-
-        /**
-         * Sets the parser for the expected Protobuf message.
-         *
+         * @param messageClass The generated Protobuf class.
          * @param parser The parser from the generated class (e.g., MyMessage.parser()).
          * @return The same Builder instance.
          */
-        public Builder<T> setParser(Parser<T> parser) {
+        public Builder<T> setMessageContext(Class<T> messageClass, Parser<T> parser) {
+            this.messageClass = messageClass;
             this.parser = parser;
             return this;
         }
@@ -127,11 +86,10 @@ public final class SubscriberDescriptor<T extends MessageLite> {
             if (topicName == null || topicName.isEmpty()) {
                 throw new IllegalArgumentException("topicName cannot be null or empty");
             }
-            if (parser == null) {
-                throw new IllegalArgumentException("parser must be provided");
+            if (messageClass == null || parser == null) {
+                throw new IllegalArgumentException("messageClass and parser must be provided");
             }
-            UnitType messageUnitType = createUnitTypeFromMessage(messageName);
-            return new SubscriberDescriptor<>(this, messageUnitType);
+            return new SubscriberDescriptor<>(this);
         }
     }
 }
