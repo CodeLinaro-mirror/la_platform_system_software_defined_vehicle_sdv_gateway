@@ -25,6 +25,7 @@ java_defaults {
         "grpc-java-core-android",
         "grpc-java-okhttp-client-lite",
         "libprotobuf-java-lite",
+        "androidx.annotation_annotation",
     ],
     libs: [
         "libsdvgatewayclient-java-sdk.stubs",
@@ -45,6 +46,9 @@ java_library {
         "src/google/sdv/gateway/client/HeaderServerInterceptor.java",
         "src/google/sdv/gateway/client/OnMessagesAvailableListener.java",
         "src/google/sdv/gateway/client/OpaqueGrpcIoFactory.java",
+        "src/google/sdv/gateway/client/PublisherAdapter.java",
+        "src/google/sdv/gateway/client/RpcChannels.java",
+        "src/google/sdv/gateway/client/RpcChannelDescriptor.java",
         "src/google/sdv/gateway/client/SdvComms.java",
         "src/google/sdv/gateway/client/SdvGatewayClient.java",
         "src/google/sdv/gateway/client/SdvGatewayClientAdapter.java",
@@ -52,6 +56,8 @@ java_library {
         "src/google/sdv/gateway/client/SubscriberDescriptor.java",
         "src/google/sdv/gateway/client/SubscriberOptions.java",
         "src/google/sdv/gateway/client/SubscriptionAdapter.java",
+        "src/google/sdv/gateway/client/TopicPublisher.java",
+        "src/google/sdv/gateway/client/TopicPublisherDescriptor.java",
     ],
 
     optimize: {
@@ -75,6 +81,7 @@ java_defaults {
     name: "libsdvgatewayclient-java-sdk@java_defaults",
     srcs: [
         "src/google/sdv/gateway/client/Base32EncoderCopy.java",
+        "src/google/sdv/gateway/client/ChannelAvailabilityListener.java",
         "src/google/sdv/gateway/client/ClientNotificationListener.java",
         "src/google/sdv/gateway/client/ClientNotificationType.java",
         "src/google/sdv/gateway/client/IssuerVerifyingWrapperX509TrustManager.java",
@@ -105,6 +112,9 @@ java_defaults {
         proguard_flags_files: ["proguard.flags"],
         enabled: false,
     },
+    libs: [
+        "androidx.annotation_annotation",
+    ],
     dex_preopt: {
         enabled: false,
     },
@@ -153,6 +163,7 @@ android_test {
     ],
     static_libs: [
         "libsdvgatewayclient-java",
+        "libsdvgatewayclient-java-sdk.impl",
         "androidx.test.runner",
         "mockito-target",
         "truth",
