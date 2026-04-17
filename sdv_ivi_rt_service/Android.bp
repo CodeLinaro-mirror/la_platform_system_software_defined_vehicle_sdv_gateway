@@ -15,6 +15,7 @@
 package {
     default_applicable_licenses: ["Android-Apache-2.0"],
     default_team: "trendy_team_automotive",
+    default_visibility: ["//visibility:private"],
 }
 
 rust_defaults {
@@ -22,9 +23,11 @@ rust_defaults {
     defaults: [
     ],
     rustlibs: [
-        "google.sdv.identity.internal-V1-rust",
+        "android.frameworks.automotive.power-V1-rust",
         "google.sdv.identity-V2-rust",
+        "google.sdv.identity.internal-V1-rust",
         "google.sdv.packagemanagerproxy-V1-rust",
+        "google.sdv.privileged.gatewaynetworking-V2-rust",
         "libanyhow",
         "liblog_rust",
         "libsdv_log_rust",
@@ -56,6 +59,13 @@ rust_binary {
         "sdv_ivi_rt_binary_defaults",
     ],
     system_ext_specific: true,
+    vendor_available: true,
+    min_sdk_version: "36",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.sdv.comms",
+    ],
+    visibility: ["//system/software_defined_vehicle/sdv_gateway/sdv_comms_for_ivi/apex"],
 }
 
 rust_test {

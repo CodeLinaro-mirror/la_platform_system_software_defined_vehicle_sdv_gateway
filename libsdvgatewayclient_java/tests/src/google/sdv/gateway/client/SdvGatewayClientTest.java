@@ -131,6 +131,10 @@ public class SdvGatewayClientTest {
     eventCondition.await(1, TimeUnit.SECONDS);
     eventLock.unlock();
     closable.close();
+
+    server.shutdown();
+    mGatewayClient.unregisterRpcServer("server-unit-name");
+
     assertThat(event.get()).isEqualTo(ServiceUnitChangeEventType.Registered);
     assertThat(definition.get()).isNotNull();
     assertThat(definition.get().toString())
@@ -174,6 +178,9 @@ public class SdvGatewayClientTest {
         mGatewayClient.listServiceUnitsByType(
             new UnitType("package.name", "ServiceBundle", "TypeName"));
 
+    unusedServer.shutdown();
+    mGatewayClient.unregisterRpcServer("server-unit-name");
+
     assertThat(listResult).hasLength(1);
     // The first part of the string contains vm name, so we just skip it and verify the remaining
     // part.
@@ -201,15 +208,19 @@ public class SdvGatewayClientTest {
                 null, "google.sdv.gateway.client", "SdvGatewayClientTest", "default-unit-name"));
 
     assertThat(listResult).hasLength(1);
-    // The first part of the string contains vm name, so we just skip it and verify the remaining
-    // part.
-    assertThat(listResult[0].toString())
-        .contains(
-            "sdvPackageName: google.sdv.gateway.client, serviceBundleName: SdvGatewayClientTest,"
-                + " serviceInstanceName: default}, serviceUnitName: default-unit-name}, unitType:"
-                + " {sdvPackageName=package.name,"
-                + " typeName=TypeName, publisherUnitMetadata: {version: 1, messageSizeBytes: 42,"
-                + " messageCount: 24, valueHolder: 56 41 4C 55 45 5F 48 4F 4C 44 45 52 }");
+    var unitDef = listResult[0];
+    assertThat(unitDef.serviceUnitIdentifier.fqin.sdvPackageName)
+        .isEqualTo("google.sdv.gateway.client");
+    assertThat(unitDef.serviceUnitIdentifier.fqin.serviceBundleName)
+        .isEqualTo("SdvGatewayClientTest");
+    assertThat(unitDef.serviceUnitIdentifier.fqin.serviceInstanceName).isEqualTo("default");
+    assertThat(unitDef.serviceUnitIdentifier.serviceUnitName).isEqualTo("default-unit-name");
+    assertThat(unitDef.unitType.sdvPackageName).isEqualTo("package.name");
+    assertThat(unitDef.unitType.typeName).isEqualTo("TypeName");
+    assertThat(unitDef.publisherUnitMetadata.version).isEqualTo(1);
+    assertThat(unitDef.publisherUnitMetadata.messageSizeBytes).isEqualTo(42);
+    assertThat(unitDef.publisherUnitMetadata.messageCount).isEqualTo(24);
+    assertThat(unitDef.publisherUnitMetadata.valueHolder).isEqualTo("VALUE_HOLDER".getBytes());
     publisher.destroyPublication();
   }
 
@@ -222,6 +233,20 @@ public class SdvGatewayClientTest {
             "default-unit-name",
             new UnitType("package.name", "ServiceBundle", "TypeName"),
             new PublisherUnitMetadata(1, 42, 24, "VALUE_HOLDER".getBytes()));
+    publisher.publish(new byte[42]);
+
+    publisher.destroyPublication();
+  }
+
+  @Test
+  public void createPublicationWithTopic_noFailures() throws Exception {
+    initComms();
+
+    var publisher =
+        mGatewayClient.createPublication(
+            "default-unit-name",
+            new UnitType("package.name", "ServiceBundle", "TypeName"),
+            new PublisherUnitMetadata(1, 42, 24, "VALUE_HOLDER".getBytes(), "i_love_topics"));
     publisher.publish(new byte[42]);
 
     publisher.destroyPublication();
@@ -255,8 +280,19 @@ public class SdvGatewayClientTest {
             });
 
     assertThat(subscription).isNotNull();
-    assertThat(subscription.metadata.toString())
-        .isEqualTo("version: 0, messageSizeBytes: 42, messageCount: 24, valueHolder: null");
+
+    // TODO: b/486858674 - version should have been 1 instead
+    assertThat(subscription.metadata.version).isEqualTo(0);
+
+    assertThat(subscription.metadata.messageSizeBytes).isEqualTo(42);
+    assertThat(subscription.metadata.messageCount).isEqualTo(24);
+
+    // TODO: b/486858674 - valueHolder should have been "VALUE_HOLDER" instead
+    assertThat(subscription.metadata.valueHolder).isNull();
+
+    // No topic specified, hence default to an empty string.
+    assertThat(subscription.metadata.topicName).isEqualTo("");
+
     assertThat(subscription.readMessage()).isNull();
     assertThat(subscription.readMessageList(1)).isNull();
     subscription.close();
@@ -284,8 +320,19 @@ public class SdvGatewayClientTest {
             /* SubscriptionNotificationListener= */ null);
 
     assertThat(subscription).isNotNull();
-    assertThat(subscription.metadata.toString())
-        .isEqualTo("version: 0, messageSizeBytes: 42, messageCount: 24, valueHolder: null");
+
+    // TODO: b/486858674 - version should have been 1 instead
+    assertThat(subscription.metadata.version).isEqualTo(0);
+
+    assertThat(subscription.metadata.messageSizeBytes).isEqualTo(42);
+    assertThat(subscription.metadata.messageCount).isEqualTo(24);
+
+    // TODO: b/486858674 - valueHolder should have been "VALUE_HOLDER" instead
+    assertThat(subscription.metadata.valueHolder).isNull();
+
+    // No topic specified, hence default to an empty string.
+    assertThat(subscription.metadata.topicName).isEqualTo("");
+
     assertThat(subscription.readMessage()).isNull();
     assertThat(subscription.readMessageList(1)).isNull();
     subscription.close();
@@ -320,8 +367,19 @@ public class SdvGatewayClientTest {
             /* fetchLastMessage= */ true);
 
     assertThat(subscription).isNotNull();
-    assertThat(subscription.metadata.toString())
-        .isEqualTo("version: 0, messageSizeBytes: 42, messageCount: 24, valueHolder: null");
+
+    // TODO: b/486858674 - version should have been 1 instead
+    assertThat(subscription.metadata.version).isEqualTo(0);
+
+    assertThat(subscription.metadata.messageSizeBytes).isEqualTo(42);
+    assertThat(subscription.metadata.messageCount).isEqualTo(24);
+
+    // TODO: b/486858674 - valueHolder should have been "VALUE_HOLDER" instead
+    assertThat(subscription.metadata.valueHolder).isNull();
+
+    // No topic specified, hence default to an empty string.
+    assertThat(subscription.metadata.topicName).isEqualTo("");
+
     assertThat(subscription.readMessage()).isNull();
     assertThat(subscription.readMessageList(1)).isNull();
     subscription.close();
@@ -351,8 +409,19 @@ public class SdvGatewayClientTest {
             /* fetchLastMessage= */ true);
 
     assertThat(subscription).isNotNull();
-    assertThat(subscription.metadata.toString())
-        .isEqualTo("version: 0, messageSizeBytes: 42, messageCount: 24, valueHolder: null");
+
+    // TODO: b/486858674 - version should have been 1 instead
+    assertThat(subscription.metadata.version).isEqualTo(0);
+
+    assertThat(subscription.metadata.messageSizeBytes).isEqualTo(42);
+    assertThat(subscription.metadata.messageCount).isEqualTo(24);
+
+    // TODO: b/486858674 - valueHolder should have been "VALUE_HOLDER" instead
+    assertThat(subscription.metadata.valueHolder).isNull();
+
+    // No topic specified, hence default to an empty string.
+    assertThat(subscription.metadata.topicName).isEqualTo("");
+
     assertThat(subscription.readMessage()).isNull();
     assertThat(subscription.readMessageList(1)).isNull();
     subscription.close();
@@ -386,6 +455,7 @@ public class SdvGatewayClientTest {
             /* gRpcServerImplementation= */ new SunroofGrpcImpl());
 
     server.shutdown();
+    mGatewayClient.unregisterRpcServer("server-unit-name");
   }
 
   @Test
@@ -447,6 +517,7 @@ public class SdvGatewayClientTest {
                 .setSunroofState(SunroofState.SUNROOF_STATE_PARTIALLY_OPEN)
                 .build());
     server.shutdown();
+    mGatewayClient.unregisterRpcServer("server-unit-name");
   }
 
   private void initComms() throws Exception {

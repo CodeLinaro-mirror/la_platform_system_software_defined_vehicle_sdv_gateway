@@ -15,6 +15,7 @@
 package {
     default_applicable_licenses: ["Android-Apache-2.0"],
     default_team: "trendy_team_automotive",
+    default_visibility: ["//visibility:private"],
 }
 
 java_defaults {
@@ -42,8 +43,15 @@ java_library {
         "src/google/sdv/gateway/client/Base32Encoder.java",
         "src/google/sdv/gateway/client/HeaderClientInterceptor.java",
         "src/google/sdv/gateway/client/HeaderServerInterceptor.java",
+        "src/google/sdv/gateway/client/OnMessagesAvailableListener.java",
         "src/google/sdv/gateway/client/OpaqueGrpcIoFactory.java",
+        "src/google/sdv/gateway/client/SdvComms.java",
         "src/google/sdv/gateway/client/SdvGatewayClient.java",
+        "src/google/sdv/gateway/client/SdvGatewayClientAdapter.java",
+        "src/google/sdv/gateway/client/Subscriber.java",
+        "src/google/sdv/gateway/client/SubscriberDescriptor.java",
+        "src/google/sdv/gateway/client/SubscriberOptions.java",
+        "src/google/sdv/gateway/client/SubscriptionAdapter.java",
     ],
 
     optimize: {
@@ -60,6 +68,7 @@ java_library {
     sdk_version: "current",
     compile_dex: true,
     min_sdk_version: "35",
+    visibility: ["//visibility:public"],
 }
 
 java_defaults {
