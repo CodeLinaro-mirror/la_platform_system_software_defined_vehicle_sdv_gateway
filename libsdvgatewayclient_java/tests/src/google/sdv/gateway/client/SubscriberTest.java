@@ -31,11 +31,13 @@ import static org.mockito.Mockito.when;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.sdv.sdvgrpclibrary.TirePressure;
+import com.google.protobuf.MessageLite;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 
+import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.util.Arrays;
 import java.util.Collections;
@@ -46,9 +48,9 @@ import java.util.concurrent.Executor;
 public class SubscriberTest {
     private final UnitType tirePressureUnitType =
             new UnitType(
-                    /* sdvPackageName= */ "com.android.sdv.sdvgrpclibrary",
+                    /* sdvPackageName= */ "com.android.sdv.samples.gateway",
                     /* serviceBundleName= */ "", // unused/deprecated
-                    /* typeName= */ TirePressure.class.getSimpleName());
+                    /* typeName= */ "TirePressure");
 
     @Test
     public void create_addsListenerForServiceUnitChangeByType() throws Exception {
@@ -169,7 +171,7 @@ public class SubscriberTest {
                 ServiceUnitChangeEventType.Registered,
                 createPublisherDefinition("pub3", tirePressureUnitType));
 
-        byte[] rawMessage = TirePressure.getDefaultInstance().toByteArray();
+        byte[] rawMessage = createPaddedDelimitedMessageBytes(TirePressure.getDefaultInstance());
 
         // Mock the subscriptions to return a total of 5 messages (2 + 1 + 2)
         when(sub1.readMessageList(anyInt())).thenReturn(Arrays.asList(rawMessage, rawMessage));
@@ -213,7 +215,7 @@ public class SubscriberTest {
         listener.onServiceUnitChanged(ServiceUnitChangeEventType.Registered, pubDef);
         listener.onServiceUnitChanged(ServiceUnitChangeEventType.Unregistered, pubDef);
 
-        byte[] rawMessage = TirePressure.getDefaultInstance().toByteArray();
+        byte[] rawMessage = createPaddedDelimitedMessageBytes(TirePressure.getDefaultInstance());
 
         // Mock the subscription to return exactly the requested number of messages
         when(sub.readMessageList(2)).thenReturn(Arrays.asList(rawMessage, rawMessage));
@@ -263,7 +265,7 @@ public class SubscriberTest {
         listener.onServiceUnitChanged(ServiceUnitChangeEventType.Registered, pubDef);
         listener.onServiceUnitChanged(ServiceUnitChangeEventType.Unregistered, pubDef);
 
-        byte[] rawMessage = TirePressure.getDefaultInstance().toByteArray();
+        byte[] rawMessage = createPaddedDelimitedMessageBytes(TirePressure.getDefaultInstance());
 
         // Mock the subscription to return fewer messages than requested
         when(sub.readMessageList(10)).thenReturn(Arrays.asList(rawMessage, rawMessage));
@@ -481,8 +483,17 @@ public class SubscriberTest {
         SubscriberDescriptor<TirePressure> descriptor =
                 new SubscriberDescriptor.Builder<TirePressure>()
                         .setTopicName("front-left")
-                        .setMessageContext(TirePressure.class, TirePressure.parser())
+                        .setMessageName("com.android.sdv.samples.gateway.TirePressure")
+                        .setParser(TirePressure.parser())
                         .build();
         return Subscriber.create(mockComms, descriptor, options);
+    }
+
+    private byte[] createPaddedDelimitedMessageBytes(MessageLite message) throws Exception {
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        message.writeDelimitedTo(outputStream);
+        byte[] delimitedMessage = outputStream.toByteArray();
+        // Add some trailing zeroes for padding.
+        return Arrays.copyOf(delimitedMessage, delimitedMessage.length + 5);
     }
 }
